@@ -1,0 +1,6 @@
+{
+  "name": "Email Grammar and Format Checker",
+  "description": "An interactive email editor to proofread grammar, analyze format, adjust professional tones, and preserve draft progress tasks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

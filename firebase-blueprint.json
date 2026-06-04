@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "EmailTask": {
+      "title": "EmailTask",
+      "description": "An email correction audit task stored by a user",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The firebase auth user ID who owns this task"
+        },
+        "title": {
+          "type": "string"
+        },
+        "recipient": {
+          "type": "string"
+        },
+        "originalText": {
+          "type": "string"
+        },
+        "correctedText": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Draft",
+            "In Review",
+            "Spelling Fixed",
+            "Ready to Send"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "targetTone": {
+          "type": "string"
+        },
+        "correctionsCount": {
+          "type": "integer"
+        },
+        "lastModified": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "recipient",
+        "originalText",
+        "status",
+        "priority",
+        "targetTone",
+        "correctedText",
+        "correctionsCount",
+        "lastModified"
+      ]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "User specific preferences and metadata",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "defaultTone": {
+          "type": "string"
+        },
+        "themePreference": {
+          "type": "string"
+        },
+        "ttsVoice": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{userId}/tasks/{taskId}": {
+      "schema": "EmailTask",
+      "description": "Collection of spelling/grammar correction tasks for a specific user"
+    },
+    "users/{userId}/preferences/settings": {
+      "schema": "UserPreference",
+      "description": "Store individual settings and preferences for a user"
+    }
+  }
+}

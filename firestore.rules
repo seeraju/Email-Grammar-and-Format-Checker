@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validation blueprints for EmailTask
+    function isValidEmailTask(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'recipient', 'originalText', 'status', 'priority', 'targetTone', 'correctedText', 'correctionsCount', 'lastModified'])
+        && data.keys().size() == 11
+        && data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.title is string && data.title.size() <= 500
+        && data.recipient is string && data.recipient.size() <= 300
+        && data.originalText is string && data.originalText.size() <= 20000
+        && data.correctedText is string && data.correctedText.size() <= 20000
+        && data.status in ['Draft', 'In Review', 'Spelling Fixed', 'Ready to Send']
+        && data.priority in ['Low', 'Medium', 'High']
+        && data.targetTone is string && data.targetTone.size() <= 100
+        && data.correctionsCount is int && data.correctionsCount >= 0
+        && data.lastModified is string && data.lastModified.size() <= 100;
+    }
+
+    // Validation blueprints for UserPreference
+    function isValidUserPreference(data) {
+      return data.keys().hasAll(['userId'])
+        && (data.keys().size() <= 4)
+        && data.userId is string && data.userId.size() <= 128
+        && (!('defaultTone' in data) || (data.defaultTone is string && data.defaultTone.size() <= 100))
+        && (!('themePreference' in data) || (data.themePreference is string && data.themePreference.size() <= 100))
+        && (!('ttsVoice' in data) || (data.ttsVoice is string && data.ttsVoice.size() <= 100));
+    }
+
+    // Match statement for user resources
+    match /users/{userId} {
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) 
+          && isValidId(taskId)
+          && isValidEmailTask(request.resource.data)
+          && request.resource.data.userId == request.auth.uid;
+        allow update: if isOwner(userId) 
+          && isValidId(taskId)
+          && isValidEmailTask(request.resource.data)
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.userId == resource.data.userId; // Immutable IDs
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /preferences/settings {
+        allow get: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidUserPreference(request.resource.data)
+          && request.resource.data.userId == request.auth.uid;
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
